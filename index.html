@@ -479,7 +479,7 @@
         <p id="gameban-nick-display" style="color:#aaa;margin-bottom:14px;font-size:16px;"></p>
         <p style="color:#555;font-size:13px;margin-bottom:8px;">Длительность:</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
-            <button class="ua-btn ua-btn-gray" onclick="setGameBanDuration(0.00415)">30 сек</button>
+            <button class="ua-btn ua-btn-gray" onclick="setGameBanDuration(1/120)">30 сек</button>
             <button class="ua-btn ua-btn-gray" onclick="setGameBanDuration(1)">1 час</button>
             <button class="ua-btn ua-btn-gray" onclick="setGameBanDuration(6)">6 часов</button>
             <button class="ua-btn ua-btn-gray" onclick="setGameBanDuration(24)">1 день</button>
@@ -488,7 +488,7 @@
             <button class="ua-btn ua-btn-gray" onclick="setGameBanDuration(720)">30 дней</button>
         </div>
         <p style="color:#555;font-size:13px;margin-bottom:8px;">Или введи часы вручную:</p>
-        <input type="number" id="gameban-hours-input" class="admin-input" style="max-width:none;margin-bottom:10px;" placeholder="Например: 48" min="1">
+        <input type="number" id="gameban-hours-input" class="admin-input" style="max-width:none;margin-bottom:10px;" placeholder="Например: 48" min="0" step="any">
         <textarea id="gameban-reason-input" class="admin-input" style="min-height:60px;resize:vertical;max-width:none;margin-bottom:10px;" placeholder="Причина бана в игре..."></textarea>
         <button class="button" style="background:#f1c40f;border-color:#f1c40f;color:black;width:100%;font-size:18px;" onclick="confirmGameBan()">Забанить в игре</button>
     </div>
@@ -714,13 +714,6 @@
             <button class="admin-save-btn" onclick="saveTextSetting('maintenanceMsg','maintenance-msg-input','maintenance-saved')">Сохранить</button>
             <span id="maintenance-saved" style="color:#2ecc71;font-size:13px;margin-left:8px;"></span>
 
-            
-            <div class="sub-box" id="bandana-sub" style="display:block;">
-                <p style="color:#888;font-size:12px;margin:0 0 8px;">Осталось штук (число):</p>
-                <input type="number" id="bandana-count-input" class="admin-input" placeholder="850" style="max-width:none;">
-                <button class="admin-save-btn" onclick="saveBandanaCount()">Сохранить</button>
-                <span id="bandana-saved" style="color:#2ecc71;font-size:13px;margin-left:8px;"></span>
-            </div>
         </div>
 
         <!-- Бандана акция -->
@@ -733,6 +726,13 @@
                 <input type="checkbox" id="toggle-bandana" onchange="setSetting('bandanaVisible',this.checked)">
                 <span class="toggle-slider"></span>
             </label>
+        </div>
+
+        <div class="sub-box" id="bandana-sub" style="display:block;">
+            <p style="color:#888;font-size:12px;margin:0 0 8px;">Осталось штук (число):</p>
+            <input type="number" id="bandana-count-input" class="admin-input" placeholder="850" style="max-width:none;">
+            <button class="admin-save-btn" onclick="saveBandanaCount()">Сохранить</button>
+            <span id="bandana-saved" style="color:#2ecc71;font-size:13px;margin-left:8px;"></span>
         </div>
 
         <!-- Обновление игры -->
@@ -912,7 +912,7 @@
                 <p id="reset-hint-p" style="color:#888;font-size:14px;margin-bottom:15px;">Введи email, пришлём ссылку для создания нового пароля.</p>
                 <div class="err-box" id="reset-err"></div>
                 <input type="email" id="resetEmail" placeholder="Email">
-                <div class="cf-turnstile" id="turnstile-login" data-sitekey="0x4AAAAAADjhI9HYLYIg690z" data-theme="dark"></div>
+                <div class="cf-turnstile" id="turnstile-reset" data-sitekey="0x4AAAAAADjhI9HYLYIg690z" data-theme="dark"></div>
                 <button id="reset-btn" class="button" style="width:100%" onclick="resetPassword()">Отправить письмо</button>
                 <p class="cooldown-msg" id="reset-cooldown"></p>
                 <div class="info-box" id="reset-success" style="display:none;">✅ Письмо отправлено! Проверь почту и папку "Спам".</div>
@@ -1112,7 +1112,10 @@ const ITEMS_PER_PAGE = 10;
 // ══════════════════════════════════════════════
 // УТИЛИТЫ
 // ══════════════════════════════════════════════
-function esc(s){ if(!s)return''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;'); }
+// Ники и описания в базе уже могут лежать экранированными, поэтому сначала раскодируем
+function unesc(s){ if(s===null||s===undefined)return''; return String(s).replace(/&#0?39;/g,"'").replace(/&quot;/g,'"').replace(/&gt;/g,'>').replace(/&lt;/g,'<').replace(/&amp;/g,'&'); }
+function safeColor(c){ return /^#[0-9a-f]{3,8}$/i.test(c||'') ? c : ''; }
+function esc(s){ if(!s)return''; return unesc(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;'); }
 function shortId(uid){ return '#'+uid.slice(0,8).toUpperCase(); }
 function fmtTime(t){ return t||'---'; }
 function showErr(id,msg){ const el=document.getElementById(id); el.innerText=msg; el.style.display='block'; }
@@ -1236,6 +1239,7 @@ const RANKS=[
     {name:'Мастер',  nameEn:'Master',   min:3000, max:99999, cls:'rank-master'},
 ];
 function getRankInfo(cups){
+    cups=Math.max(0,Math.floor(Number(cups)||0));
     for(let i=0;i<RANKS.length;i++){
         if(cups>=RANKS[i].min&&cups<=RANKS[i].max){
             const nx=RANKS[i+1];
@@ -1275,6 +1279,11 @@ function isOnline(ts){ return ts&&(Date.now()-ts)<ONLINE_MS; }
 // СОСТОЯНИЕ
 // ══════════════════════════════════════════════
 let _banTargetUid = null;
+// Подписки текущего аккаунта: снимаем при выходе и смене аккаунта
+let _subs = [], _authRun = 0, _lastStats;
+function sub(ref, cb, group) { ref.on('value', cb); _subs.push({ group, off: () => ref.off('value', cb) }); }
+function clearSubs() { _subs.forEach(x => x.off()); _subs = []; _giInit = false; _lastStats = undefined; }
+function clearFriendSubs() { _subs = _subs.filter(x => { if (x.group === 'friends') x.off(); return x.group !== 'friends'; }); }
 let _isAdmin=false,_myUid=null,_myNick=null,_myShortId=null,_myAvatar=0;
 let _selectedAvatar=-1;
 let allGalleryItems=[],currentPage=1,adminAllItems=[],adminPage=1;
@@ -1306,7 +1315,7 @@ function showVerifyScreen(email){
     document.getElementById('verify-email-text').innerText=t('verify_sent')+email;
     document.getElementById('resend-msg').style.display='none';
 }
-async function checkVerified(){const user=auth.currentUser;if(!user){showForm('login-form');return;}await user.reload();if(user.emailVerified)authStateHandler(user);else alert(_lang === 'en' ? 'Email not confirmed yet.' : 'Email ещё не подтверждён.');}
+async function checkVerified(){const user=auth.currentUser;if(!user){showForm('login-form');return;}await user.reload();if(user.emailVerified){await user.getIdToken(true);authStateHandler(user);}else alert(_lang === 'en' ? 'Email not confirmed yet.' : 'Email ещё не подтверждён.');}
 async function resendVerification(){
     const user=auth.currentUser;
     if(!user)return;
@@ -1415,6 +1424,7 @@ async function register(){
     if(!nick)return showErr('reg-err', t('err_enter_nick'));
     if(nick.length<2)return showErr('reg-err', t('err_nick_short'));
     if(!email)return showErr('reg-err', t('err_enter_email'));
+    if(/[<>&"'\\]/.test(nick))return showErr('reg-err', t('err_nick_chars'));
     if(pass.length<6)return showErr('reg-err', t('err_pass_short'));
 
     try{
@@ -1501,7 +1511,10 @@ async function finishGoogleReg(){
     const nick=document.getElementById('gNick').value.trim();
     if(!nick)return showErr('gfinish-err', t('err_enter_nick'));
     if(nick.length<2)return showErr('gfinish-err', t('err_nick_short'));
+    if(/[<>&"'\\]/.test(nick))return showErr('gfinish-err', t('err_nick_chars'));
     try{
+        const regOff=await db.ref('systemSettings/registrationDisabled').once('value');
+        if(regOff.val()===true)return showErr('gfinish-err', t('err_reg_closed'));
         await db.ref('users/'+user.uid).set({nick:esc(nick),email:user.email,isBannedSite:false,banReason:'',isAdmin:false,avatarIndex:0});
         await db.ref('playerStats/'+user.uid).set({cups:0,rank:'Бронза',wins:0,losses:0,gamesPlayed:0,playtimeSeconds:0,lastOnline:Date.now(),achievements:{}});
         authStateHandler(user);
@@ -1556,10 +1569,20 @@ async function deleteAccount(){
     if(!confirm(confirmText2)) return;
 
     const user = auth.currentUser;
+    if (!user) return;
     try {
-        // Сначала отправляем письмо подтверждения удаления
-        // Firebase не имеет встроенного "confirm delete" письма,
-        // поэтому просто пробуем удалить — если сессия старая, Firebase сам попросит перелогиниться
+        // Firebase удаляет аккаунт только при свежем входе (5 минут).
+        // Проверяем это ДО удаления данных, иначе данные сотрутся, а аккаунт останется
+        const token = await user.getIdTokenResult();
+        if (Date.now() - new Date(token.authTime).getTime() > 4 * 60 * 1000) throw { code: 'auth/requires-recent-login' };
+        try {
+            const [fr, inc, out] = await Promise.all(['friends', 'friendRequests', 'outgoingRequests'].map(n => db.ref(n + '/' + user.uid).once('value')));
+            const upd = {};
+            fr.forEach(c => { upd[`friends/${c.key}/${user.uid}`] = null; upd[`friends/${user.uid}/${c.key}`] = null; });
+            inc.forEach(c => { upd[`outgoingRequests/${c.key}/${user.uid}`] = null; upd[`friendRequests/${user.uid}/${c.key}`] = null; });
+            out.forEach(c => { upd[`friendRequests/${c.key}/${user.uid}`] = null; upd[`outgoingRequests/${user.uid}/${c.key}`] = null; });
+            if (Object.keys(upd).length) await db.ref().update(upd);
+        } catch (e) { console.error(e); }
         await db.ref('users/' + user.uid).remove();
         await db.ref('playerStats/' + user.uid).remove();
         await user.delete();
@@ -1579,6 +1602,7 @@ async function deleteAccount(){
 // СТАТИСТИКА ПРОФИЛЯ
 // ══════════════════════════════════════════════
 function updateProfileStats(s){
+    _lastStats=s;
     const tb=document.getElementById('profile-trophy-block'),sg=document.getElementById('profile-stats-grid'),ns=document.getElementById('no-stats-hint'),rb=document.getElementById('dispRankBadge');
     if(!s){tb.style.display='none';sg.style.display='none';if(ns)ns.style.display='block';rb.style.display='none';return;}
     tb.style.display='block';sg.style.display='grid';if(ns)ns.style.display='none';
@@ -1651,28 +1675,35 @@ async function resetPasswordFromProfile() {
 // AUTH STATE
 // ══════════════════════════════════════════════
 async function authStateHandler(user){
+    const run=++_authRun;
+    clearSubs();
     const af=document.getElementById('auth-forms'),pd=document.getElementById('profile-data'),vs=document.getElementById('verify-screen');
     const ab=document.getElementById('admin-nav-btn'),fb=document.getElementById('friends-nav-btn');
     const ib=document.getElementById('images-nav-btn'); if(ib) ib.style.display='none';
     ab.style.display='none';fb.style.display='none';_isAdmin=false;_myUid=null;
     document.getElementById('upload-box').style.display='none';
 
+    _myIsSupporter=false;_myNickColor=null;
+    document.getElementById('nick-color-pencil')?.remove();
+    if(!user&&['admin-page','images-page','friends-page'].some(id=>document.getElementById(id).classList.contains('active')))showPage('home','background-red.png',document.querySelector('.nav-btn'));
+
     if(!user){af.style.display='block';pd.style.display='none';vs.style.display='none';showForm('login-form');return;}
     const isGoogle=user.providerData.some(p=>p.providerId==='google.com');
     if(!user.emailVerified&&!isGoogle){af.style.display='none';pd.style.display='none';vs.style.display='block';document.getElementById('verify-email-text').innerText=t('verify_sent')+user.email;return;}
     const snap=await db.ref('users/'+user.uid).once('value');
+    if(run!==_authRun)return;
     if(!snap.exists()){af.style.display='block';pd.style.display='none';vs.style.display='none';showForm('google-finish-form');return;}
     const d=snap.val();
     if(d.isBannedSite){await auth.signOut();showBanModal(d.banReason);af.style.display='block';pd.style.display='none';vs.style.display='none';showForm('login-form');return;}
 
     af.style.display='none';vs.style.display='none';pd.style.display='block';
-    _myUid=user.uid;_myNick=d.nick;_myShortId=shortId(user.uid);_myAvatar = (d.avatarIndex !== undefined && d.avatarIndex !== null) ? d.avatarIndex : -1;
+    _myUid=user.uid;_myNick=unesc(d.nick);_myShortId=shortId(user.uid);_myAvatar = (d.avatarIndex !== undefined && d.avatarIndex !== null) ? d.avatarIndex : -1;
 
-    document.getElementById('dispNick').innerText=d.nick;
+    document.getElementById('dispNick').innerText=_myNick;
     document.getElementById('dispId').innerText=_myShortId;
     document.getElementById('dispEmail').innerText=user.email;
-    document.getElementById('userNick').value=d.nick;
-    window._currentUserData={uid:user.uid,nick:d.nick,id:_myShortId};
+    document.getElementById('userNick').value=_myNick;
+    window._currentUserData={uid:user.uid,nick:_myNick,id:_myShortId};
 
     // ──────────────────────────────────────────────
     // ВСТАВКА ОТ КЛОДА (Данные саппортера и карандашик)
@@ -1681,8 +1712,10 @@ async function authStateHandler(user){
     _myNickColor = d.nickColor || null;
     // Загружаем язык из Firebase (приоритет над localStorage)
     if (d.lang && (d.lang === 'ru' || d.lang === 'en')) {
+        const changed = d.lang !== _lang;
         _lang = d.lang;
         localStorage.setItem('cubix_lang', d.lang);
+        if (changed) { renderHomeGallery(); renderGalleryPage(); }
     }
     updateLangButtons();
     applyLang();
@@ -1716,10 +1749,15 @@ async function authStateHandler(user){
     }
 
     // Слушатель бана
-    db.ref('users/'+user.uid+'/isBannedSite').on('value',s=>{if(s.val()===true)auth.signOut();});
+    sub(db.ref('users/'+user.uid+'/isBannedSite'),async s=>{
+        if(s.val()!==true)return;
+        const rs=await db.ref('users/'+user.uid+'/banReason').once('value').catch(()=>null);
+        await auth.signOut();showBanModal(rs&&rs.val());
+    });
 
-    await ensurePlayerStats(user.uid);
-    db.ref('playerStats/'+user.uid).on('value',s=>updateProfileStats(s.exists()?s.val():null));
+    try{await ensurePlayerStats(user.uid);}catch(e){console.error(e);}
+    if(run!==_authRun)return;
+    sub(db.ref('playerStats/'+user.uid),s=>updateProfileStats(s.exists()?s.val():null));
 
     fb.style.display='inline-block';
     listenFriends();listenIncoming();listenOutgoing();
@@ -1863,11 +1901,15 @@ db.ref('gallery').on('value', snap => {
     allGalleryItems=[];
     snap.forEach(child=>{ const d=child.val(); if(!d.hidden) allGalleryItems.push({key:child.key,...d}); });
     allGalleryItems.reverse();
-    // Главная — 5 последних
-    const h=document.getElementById('home-gallery');
-    if(h){ h.innerHTML=''; allGalleryItems.slice(0,5).forEach(d=>h.appendChild(makeCard(d))); }
+    renderHomeGallery();
     renderGalleryPage();
 });
+
+// Главная — 5 последних
+function renderHomeGallery(){
+    const h=document.getElementById('home-gallery');
+    if(h){ h.innerHTML=''; allGalleryItems.slice(0,5).forEach(d=>h.appendChild(makeCard(d))); }
+}
 
 function renderGalleryPage(){
     const grid=document.getElementById('full-gallery'),pag=document.getElementById('gallery-pagination');
@@ -1887,7 +1929,7 @@ function makeCard(d) {
     const card = document.createElement('div');
     card.className = 'card' + (isSens ? ' sensitive-card' : '');
     const img = document.createElement('img');
-    img.src = esc(d.url);
+    img.src = d.url;
     img.loading = 'lazy';
     img.style.cssText = 'width:100%;aspect-ratio:16/9;object-fit:cover;cursor:pointer;display:block;';
     img.onclick = () => openFull(d.url);
@@ -1908,7 +1950,7 @@ function makeCard(d) {
     const supportBadge = d.authorIsSupporter ? `<span class="support-icon" data-i18n-tip="${esc(supporterTooltip())}" style="margin-left:5px; vertical-align:middle; display:inline-block; width:20px; height:20px;"><span style="display:block;width:100%;height:100%;text-align:center;font-size:15px;line-height:20px;">💚</span></span>` : '';
 
     // Здесь мы вставили ${supportBadge} сразу после ${idBadge}
-    card.innerHTML = `${isSens ? '<span class="sensitive-badge">sensitive</span>' : ''}<div class="card-info"><div class="card-author" style="${d.authorNickColor ? `color:${d.authorNickColor}` : ''}">${esc(d.author)}${idBadge}${supportBadge}</div><div class="card-desc">${esc(d.desc) || `<em style="color:#555">${_lang === 'en' ? 'no description' : 'нет описания'}</em>`}</div><div class="card-meta"><span>📅 ${esc(fmtTime(d.time))}</span><span>📐 ${meta}</span></div></div>`;
+    card.innerHTML = `${isSens ? '<span class="sensitive-badge">sensitive</span>' : ''}<div class="card-info"><div class="card-author" style="${safeColor(d.authorNickColor) ? `color:${d.authorNickColor}` : ''}">${esc(d.author)}${idBadge}${supportBadge}</div><div class="card-desc">${esc(d.desc) || `<em style="color:#555">${_lang === 'en' ? 'no description' : 'нет описания'}</em>`}</div><div class="card-meta"><span>📅 ${esc(fmtTime(d.time))}</span><span>📐 ${meta}</span></div></div>`;
     
     card.insertBefore(img, card.firstChild);
     return card;
@@ -1923,7 +1965,7 @@ function loadMyGallery(uid) {
     grid.innerHTML = '';
     if (empty) empty.style.display = 'none';
 
-    db.ref('gallery').orderByChild('uid').equalTo(uid).on('value', snap => {
+    sub(db.ref('gallery').orderByChild('uid').equalTo(uid), snap => {
         grid.innerHTML = '';
         let all = [];
         snap.forEach(c => { const v = c.val(); if (v) all.push(v); });
@@ -1933,7 +1975,7 @@ function loadMyGallery(uid) {
             const meta = (d.width && d.height) ? `${d.width}x${d.height}` : '';
             const card = document.createElement('div');
             card.className = 'card';
-            card.innerHTML = `<img src="${esc(d.url)}" onclick="openFull('${esc(d.url)}')" loading="lazy">
+            card.innerHTML = `<img src="${esc(d.url)}" onclick="openFull(this.src)" loading="lazy">
                 <div class="card-info">
                     <div class="card-desc">${esc(d.desc) || ''}</div>
                     <div class="card-meta">
@@ -1970,8 +2012,14 @@ function updateDlVersionLabel() {
 // СКАЧИВАНИЕ
 // ══════════════════════════════════════════════
 async function downloadGame() {
-    await db.ref('downloads/v05').transaction(c => (c || 0) + 1);
-    window.open(window._downloadLink || '#', '_blank');
+    const link = window._downloadLink;
+    if (!link || link === '#') {
+        alert(_lang === 'en' ? 'Download link is not available yet. Try again later.' : 'Ссылка на скачивание пока недоступна. Попробуй позже.');
+        return;
+    }
+    // Сначала открываем: после await браузер блокирует окно, а ошибка счётчика срывала скачивание
+    window.open(link, '_blank');
+    try { await db.ref('downloads/v05').transaction(c => (c || 0) + 1); } catch (e) { console.error(e); }
 }
 
 // Читаем счётчик при загрузке страницы
@@ -1998,7 +2046,7 @@ async function handleUpload() {
 
     status.innerText = '⏳ Загрузка...'; btn.disabled = true;
     try {
-        const imgInfo = await new Promise(res => { const i = new Image(); i.onload = () => res({ w: i.width, h: i.height }); i.src = URL.createObjectURL(file); });
+        const imgInfo = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res({ w: i.width, h: i.height }); i.onerror = () => rej(new Error('bad image')); i.src = URL.createObjectURL(file); });
         const storagePath = 'gallery/' + Date.now() + '_' + file.name;
         const ref = storage.ref(storagePath);
         await ref.put(file);
@@ -2025,18 +2073,17 @@ async function handleUpload() {
         status.innerText = '❌ Ошибка загрузки.';
         console.error(e);
     }
+    document.getElementById('fileInput').value = '';
     btn.disabled = false;
 }
 
 // ══════════════════════════════════════════════
 // МОДЕРАЦИЯ
 // ══════════════════════════════════════════════
-let _modListener=null;
 function loadModeration(){
     const grid=document.getElementById('moderation-grid'),empty=document.getElementById('mod-empty'),badge=document.getElementById('mod-count'),qcount=document.getElementById('mod-queue-count');
     if(!grid)return;
-    if(_modListener)db.ref('moderation').off('value',_modListener);
-    _modListener=db.ref('moderation').on('value',snap=>{
+    sub(db.ref('moderation'),snap=>{
         grid.innerHTML='';const count=snap.numChildren();
         badge.style.display=count>0?'inline-block':'none';badge.innerText=count;
         qcount.innerText=count>0?`(${count})`:'';
@@ -2044,7 +2091,7 @@ function loadModeration(){
         snap.forEach(child=>{
             const d=child.val(),key=child.key;
             const card=document.createElement('div');card.className='card';card.id='modcard-'+key;
-            card.innerHTML=`<img src="${esc(d.url)}" onclick="openFull('${esc(d.url)}')"><div class="card-info"><div class="card-author">${esc(d.author)} <span class="card-author-id">${esc(d.authorId||'')}</span></div><div id="mod-view-${key}"><div class="card-desc">${esc(d.desc)||'<em style="color:#555">нет описания</em>'}</div><div class="card-meta" style="margin-bottom:10px;"><span>📅 ${esc(fmtTime(d.time))}</span><span>📐 ${d.width&&d.height?d.width+'x'+d.height:''}</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="mod-btn mod-btn-approve" onclick="approvePhoto('${key}')">✅ Одобрить</button><button class="mod-btn mod-btn-reject" onclick="rejectPhoto('${key}')">🗑 Удалить</button><button class="mod-btn mod-btn-edit" onclick="startEditMod('${key}')">✏️ Изменить</button></div></div><div id="mod-edit-${key}" style="display:none;"><textarea class="edit-field" id="mod-edit-desc-${key}" style="min-height:60px;resize:vertical;">${esc(d.desc||'')}</textarea><input class="edit-field" id="mod-edit-time-${key}" value="${esc(d.time||'')}"><div style="display:flex;gap:6px;margin-top:4px;"><button class="mod-btn mod-btn-approve" onclick="saveMod('${key}')">💾 Сохранить</button><button class="mod-btn mod-btn-hide" onclick="cancelEditMod('${key}')">✕ Отмена</button></div></div><p id="mod-status-${key}" style="color:#f1c40f;font-size:13px;margin-top:8px;min-height:1em;"></p></div>`;
+            card.innerHTML=`<img src="${esc(d.url)}" onclick="openFull(this.src)"><div class="card-info"><div class="card-author">${esc(d.author)} <span class="card-author-id">${esc(d.authorId||'')}</span></div><div id="mod-view-${key}"><div class="card-desc">${esc(d.desc)||'<em style="color:#555">нет описания</em>'}</div><div class="card-meta" style="margin-bottom:10px;"><span>📅 ${esc(fmtTime(d.time))}</span><span>📐 ${d.width&&d.height?d.width+'x'+d.height:''}</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="mod-btn mod-btn-approve" onclick="approvePhoto('${key}')">✅ Одобрить</button><button class="mod-btn mod-btn-reject" onclick="rejectPhoto('${key}')">🗑 Удалить</button><button class="mod-btn mod-btn-edit" onclick="startEditMod('${key}')">✏️ Изменить</button></div></div><div id="mod-edit-${key}" style="display:none;"><textarea class="edit-field" id="mod-edit-desc-${key}" style="min-height:60px;resize:vertical;">${esc(d.desc||'')}</textarea><input class="edit-field" id="mod-edit-time-${key}" value="${esc(d.time||'')}"><div style="display:flex;gap:6px;margin-top:4px;"><button class="mod-btn mod-btn-approve" onclick="saveMod('${key}')">💾 Сохранить</button><button class="mod-btn mod-btn-hide" onclick="cancelEditMod('${key}')">✕ Отмена</button></div></div><p id="mod-status-${key}" style="color:#f1c40f;font-size:13px;margin-top:8px;min-height:1em;"></p></div>`;
             grid.appendChild(card);
         });
     });
@@ -2058,17 +2105,11 @@ async function rejectPhoto(k){if(!confirm('Удалить фото навсег�
 // ══════════════════════════════════════════════
 // АДМИН ГАЛЕРЕЯ
 // ══════════════════════════════════════════════
-let _admListener = null;
 function loadAdminGallery() {
     const grid = document.getElementById('admin-gallery-grid');
     const pag  = document.getElementById('admin-gallery-pagination');
     if (!grid) return;
-    // Отписываемся от старого если был
-    if (_admListener) {
-        db.ref('gallery').off('value', _admListener);
-        _admListener = null;
-    }
-    _admListener = function(snap) {
+    sub(db.ref('gallery'), snap => {
         adminAllItems = [];
         snap.forEach(c => {
             const v = c.val();
@@ -2076,8 +2117,7 @@ function loadAdminGallery() {
         });
         adminAllItems.reverse();
         renderAdminPage(grid, pag);
-    };
-    db.ref('gallery').on('value', _admListener);
+    });
 }
 function renderAdminPage(grid,pag){
     const total=Math.ceil(adminAllItems.length/ITEMS_PER_PAGE)||1;
@@ -2086,7 +2126,7 @@ function renderAdminPage(grid,pag){
     adminAllItems.slice((adminPage-1)*ITEMS_PER_PAGE,adminPage*ITEMS_PER_PAGE).forEach(d=>{
         const isH=d.hidden===true,meta=(d.width&&d.height)?`${d.width}x${d.height}`:'';
         const card=document.createElement('div');card.className='card'+(isH?' hidden-card':'');card.id='admcard-'+d.key;
-        card.innerHTML=`<div style="position:relative;"><img src="${esc(d.url)}" onclick="openFull('${esc(d.url)}')" loading="lazy">${isH?'<div style="position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.65);display:flex;align-items:center;justify-content:center;pointer-events:none;font-size:16px;color:#e74c3c;">🚫 СКРЫТО</div>':''}</div><div class="card-info"><div class="card-author">${esc(d.author)} <span class="card-author-id">${esc(d.authorId||'')}</span></div><div id="admview-${d.key}"><div class="card-desc">${esc(d.desc)||'<em style="color:#555">нет описания</em>'}</div><div class="card-meta"><span>📅 ${esc(fmtTime(d.time))}</span><span>📐 ${meta}</span></div><div class="card-actions"><button class="icon-btn" onclick="toggleHide('${d.key}',${isH})">${isH?'👁':'🙈'}</button><button class="icon-btn" onclick="toggleSensitive('${d.key}',${d.sensitive===true})" title="Sensitive" style="color:${d.sensitive===true?'#e74c3c':'#555'}">${d.sensitive===true?'🔞':'👁‍🗨'}</button><button class="icon-btn" onclick="startEditGallery('${d.key}')">✏️</button><span class="card-actions-spacer"></span><button class="icon-btn del" onclick="deleteFromGallery('${d.key}')">🗑️</button></div></div><div id="admedit-${d.key}" style="display:none;"><textarea class="edit-field" id="adm-edit-desc-${d.key}" style="min-height:60px;resize:vertical;">${esc(d.desc||'')}</textarea><input class="edit-field" id="adm-edit-time-${d.key}" value="${esc(d.time||'')}"><div style="display:flex;gap:6px;margin-top:6px;"><button class="mod-btn mod-btn-approve" onclick="saveGalleryEdit('${d.key}')">💾 Сохранить</button><button class="mod-btn mod-btn-hide" onclick="cancelEditGallery('${d.key}')">✕ Отмена</button></div></div><p id="adm-status-${d.key}" style="color:#f1c40f;font-size:13px;margin-top:6px;min-height:1em;"></p></div>`;
+        card.innerHTML=`<div style="position:relative;"><img src="${esc(d.url)}" onclick="openFull(this.src)" loading="lazy">${isH?'<div style="position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.65);display:flex;align-items:center;justify-content:center;pointer-events:none;font-size:16px;color:#e74c3c;">🚫 СКРЫТО</div>':''}</div><div class="card-info"><div class="card-author">${esc(d.author)} <span class="card-author-id">${esc(d.authorId||'')}</span></div><div id="admview-${d.key}"><div class="card-desc">${esc(d.desc)||'<em style="color:#555">нет описания</em>'}</div><div class="card-meta"><span>📅 ${esc(fmtTime(d.time))}</span><span>📐 ${meta}</span></div><div class="card-actions"><button class="icon-btn" onclick="toggleHide('${d.key}',${isH})">${isH?'👁':'🙈'}</button><button class="icon-btn" onclick="toggleSensitive('${d.key}',${d.sensitive===true})" title="Sensitive" style="color:${d.sensitive===true?'#e74c3c':'#555'}">${d.sensitive===true?'🔞':'👁‍🗨'}</button><button class="icon-btn" onclick="startEditGallery('${d.key}')">✏️</button><span class="card-actions-spacer"></span><button class="icon-btn del" onclick="deleteFromGallery('${d.key}')">🗑️</button></div></div><div id="admedit-${d.key}" style="display:none;"><textarea class="edit-field" id="adm-edit-desc-${d.key}" style="min-height:60px;resize:vertical;">${esc(d.desc||'')}</textarea><input class="edit-field" id="adm-edit-time-${d.key}" value="${esc(d.time||'')}"><div style="display:flex;gap:6px;margin-top:6px;"><button class="mod-btn mod-btn-approve" onclick="saveGalleryEdit('${d.key}')">💾 Сохранить</button><button class="mod-btn mod-btn-hide" onclick="cancelEditGallery('${d.key}')">✕ Отмена</button></div></div><p id="adm-status-${d.key}" style="color:#f1c40f;font-size:13px;margin-top:6px;min-height:1em;"></p></div>`;
         grid.appendChild(card);
     });
     pag.innerHTML='';
@@ -2114,13 +2154,13 @@ async function openFPM(uid,nick,fId){
         ]);
         const s=statsSnap.exists()?statsSnap.val():null;
         const u=userSnap.exists()?userSnap.val():null;
-        const friendNickColor=u?.nickColor||null;
+        const friendNickColor=safeColor(u?.nickColor);
         const cups=s?.cups??0,wins=s?.wins??0,losses=s?.losses??0,games=s?.gamesPlayed??0;
         const rank=getRankInfo(cups);
         const online=isOnline(s?.lastOnline);
         const onlineLbl=fmtOnline(s?.lastOnline);
         const wr=games>0?Math.round((wins/games)*100):0;
-        const avIdx=u?.avatarIndex||0;
+        const avIdx=u?.avatarIndex??null;
 
         let isFriend=false,sentReq=false;
         if(_myUid&&uid!==_myUid){
@@ -2139,7 +2179,7 @@ async function openFPM(uid,nick,fId){
             else if(sentReq)
                 actionBtn='<button class="f-btn f-btn-gray" style="flex:1;" disabled>'+t('btn_sent')+'</button>';
             else
-                actionBtn='<button class="f-btn f-btn-blue" style="flex:1;" onclick="window.sendRequest(\''+uid+'\',\''+esc(nick||u?.nick||'')+'\')">'+t('btn_add')+'</button>';
+                actionBtn='<button class="f-btn f-btn-blue" style="flex:1;" onclick="window.sendRequest(\''+uid+'\')">'+t('btn_add')+'</button>';
         }
 
         const rankSubText = rank.nextName
@@ -2189,7 +2229,8 @@ async function openFPM(uid,nick,fId){
             ${actionBtn}
             <button class="f-btn f-btn-gray" style="flex:1;" onclick="closeFPM()">${t('btn_close')}</button>
         </div>`;
-    }catch(e){content.innerHTML='<p style="color:#e74c3c;text-align:center;padding:20px;">Ошибка загрузки профиля.</p>';console.error(e);}
+        refreshBlurImages();
+    }catch(e){content.innerHTML='<p style="color:#e74c3c;text-align:center;padding:20px;">'+(_lang==='en'?'Failed to load profile.':'Ошибка загрузки профиля.')+'</p>';console.error(e);}
 }
 function closeFPM(){document.getElementById('fpm-modal').classList.remove('show');}
 
@@ -2201,29 +2242,30 @@ async function clearReports(uid) {
 // ══════════════════════════════════════════════
 // ДРУЗЬЯ — АТОМАРНЫЕ ОПЕРАЦИИ
 // ══════════════════════════════════════════════
+function fillFriendAvatar(wrap,avId,online){
+    wrap.innerHTML='';
+    const item=(avId===null||avId===undefined)?null:getAvatarById(String(avId));
+    if(item){
+        const img=document.createElement('img');
+        img.src=getAvatarUrl(item);
+        img.setAttribute('data-cubix-avatar','true');
+        img.setAttribute('data-avatar-id',item.id);
+        img.style.cssText='width:100%;height:100%;object-fit:fill;background:#111;transition:filter 0.3s;';
+        if(_blurEnabled&&isAvatarSensitive(item))img.style.filter='blur(12px)';
+        wrap.appendChild(img);
+    }else{
+        wrap.innerText='👤';
+        // Список аватарок ещё грузится — нарисуем, когда придёт
+        if(!_avatarsLoaded&&avId!==null&&avId!==undefined)setTimeout(()=>fillFriendAvatar(wrap,avId,online),500);
+    }
+    if(online){const dot=document.createElement('div');dot.className='online-dot';wrap.appendChild(dot);}
+}
 function makeFriendCard(uid,nick,fId,avIdx,online,onlineLbl,buttons){
     const div=document.createElement('div');div.className='friend-card';
     const avWrap=document.createElement('div');avWrap.className='friend-avatar-wrap';avWrap.style.overflow='hidden';
-    if(avIdx>0){
-        const item = getAvatarById(String(avIdx));
-        if (item) {
-            const img = document.createElement('img');
-            img.src = getAvatarUrl(item);
-            img.setAttribute('data-cubix-avatar','true');
-            img.setAttribute('data-avatar-id', item.id);
-            if(_blurEnabled && item.sensitive) img.style.filter='blur(12px)';
-            img.style.cssText='width:100%;height:100%;object-fit:fill;background:#111;transition:filter 0.3s;';
-            img.onerror = function(){};
-            avWrap.appendChild(img);
-        } else {
-            avWrap.innerText='👤';
-        }
-    } else {
-        avWrap.innerText='👤';
-    }
-    if(online){const dot=document.createElement('div');dot.className='online-dot';avWrap.style.overflow='visible';avWrap.appendChild(dot);}
+    fillFriendAvatar(avWrap,avIdx,online);
     div.appendChild(avWrap);
-    div.innerHTML+=`<div class="friend-info"><div class="friend-nick">${esc(nick)}<span id="support-badge-${uid}"></span></div><div class="friend-id">${esc(fId)}</div><div class="friend-online-lbl" style="color:${online?'#2ecc71':'#555'};">${onlineLbl}</div></div><div class="friend-actions">${buttons}</div>`;
+    div.insertAdjacentHTML('beforeend',`<div class="friend-info"><div class="friend-nick">${esc(nick)}<span class="friend-badge"></span></div><div class="friend-id">${esc(fId)}</div><div class="friend-online-lbl" style="color:${online?'#2ecc71':'#555'};">${onlineLbl}</div></div><div class="friend-actions">${buttons}</div>`);
     div.onclick=(e)=>{if(!e.target.closest('.f-btn'))openFPM(uid,nick,fId);};
     return div;
 }
@@ -2239,7 +2281,7 @@ async function searchPlayer(){
     usersSnap.forEach(child=>{
         const d=child.val(),sid=shortId(child.key);
         if(child.key===_myUid)return;
-        if(query.toUpperCase()===sid||query.toLowerCase()===(d.nick||'').toLowerCase()){found=d;foundUid=child.key;}
+        if(query.toUpperCase()===sid||query.toLowerCase()===unesc(d.nick).toLowerCase()){found=d;foundUid=child.key;}
     });
     if(!found){mBox.innerText=t('player_not_found');mBox.style.display='block';return;}
 
@@ -2251,13 +2293,13 @@ async function searchPlayer(){
     ]);
     const isFriend=fSnap.exists(),sentReq=outSnap.exists(),hasIncoming=inSnap.exists();
     const ts=statsSnap.exists()?statsSnap.val().lastOnline:0;
-    const avIdx=found.avatarIndex||0;
+    const avIdx=found.avatarIndex??null;
 
     let btn='';
     if(isFriend)btn=`<button class="f-btn f-btn-red" onclick="removeFriend('${foundUid}');event.stopPropagation()">${t('btn_remove')}</button>`;
     else if(sentReq)btn=`<button class="f-btn f-btn-gray" disabled>${t('btn_sent')}</button>`;
     else if(hasIncoming)btn=`<button class="f-btn f-btn-green" onclick="window.acceptRequest('${foundUid}');event.stopPropagation()">${t('btn_accept')}</button>`;
-    else btn=`<button class="f-btn f-btn-blue" onclick="window.sendRequest('${foundUid}','${esc(found.nick||'')}');event.stopPropagation()">${t('btn_add')}</button>`;
+    else btn=`<button class="f-btn f-btn-blue" onclick="window.sendRequest('${foundUid}');event.stopPropagation()">${t('btn_add')}</button>`;
 
     rBox.innerHTML='';
     rBox.appendChild(makeFriendCard(foundUid,found.nick||'?',shortId(foundUid),avIdx,isOnline(ts),fmtOnline(ts),btn));
@@ -2265,10 +2307,12 @@ async function searchPlayer(){
 }
 
 // ОТПРАВКА
-window.sendRequest=async function(toUid,toNick){
+window.sendRequest=async function(toUid){
     if(!_myUid)return;
     const myFSnap=await db.ref(`friends/${_myUid}`).once('value');
     if(myFSnap.numChildren()>=100){alert(_lang==='en'?'Maximum of 100 friends!':'Максимум 100 друзей!');return;}
+    // Этот игрок уже прислал заявку — просто принимаем её
+    if((await db.ref(`friendRequests/${_myUid}/${toUid}`).once('value')).exists()){await window.acceptRequest(toUid);searchPlayer();return;}
     const lastReqKey=`lastReq_${toUid}`,lastReq=parseInt(localStorage.getItem(lastReqKey)||'0');
     if(Date.now()-lastReq<30000){alert(_lang==='en'?'Wait 30 seconds.':'Подожди 30 секунд.');return;}
     const [alreadyF,alreadyReq,alreadyOut]=await Promise.all([
@@ -2314,7 +2358,7 @@ window.cancelRequest=async function(toUid){
 };
 
 // ОТКЛОНЕНИЕ
-async function declineRequest(fromUid){if(!_myUid)return;await db.ref(`friendRequests/${_myUid}/${fromUid}`).remove();}
+async function declineRequest(fromUid){if(!_myUid)return;await db.ref(`friendRequests/${_myUid}/${fromUid}`).remove();await db.ref(`outgoingRequests/${fromUid}/${_myUid}`).remove().catch(e=>console.error(e));}
 
 // УДАЛЕНИЕ ИЗ ДРУЗЕЙ — атомарное
 async function removeFriend(fUid){
@@ -2323,12 +2367,12 @@ async function removeFriend(fUid){
     await db.ref().update({[`friends/${_myUid}/${fUid}`]:null,[`friends/${fUid}/${_myUid}`]:null});
 }
 
-async function clearAllRequests(){if(!_myUid)return;if(!confirm(_lang==='en'?'Clear all incoming requests?':'Удалить все входящие заявки?'))return;await db.ref(`friendRequests/${_myUid}`).remove();}
+async function clearAllRequests(){if(!_myUid)return;if(!confirm(_lang==='en'?'Clear all incoming requests?':'Удалить все входящие заявки?'))return;const s=await db.ref(`friendRequests/${_myUid}`).once('value'),upd={};await db.ref(`friendRequests/${_myUid}`).remove();s.forEach(c=>{upd[`outgoingRequests/${c.key}/${_myUid}`]=null;});if(Object.keys(upd).length)await db.ref().update(upd).catch(e=>console.error(e));}
 
 // СЛУШАТЕЛЬ ДРУЗЕЙ
 function listenFriends(){
     if(!_myUid) return;
-    db.ref(`friends/${_myUid}`).on('value', snap => {
+    sub(db.ref(`friends/${_myUid}`), snap => {
         const list = document.getElementById('friends-list'),
               empty = document.getElementById('friends-empty'),
               count = document.getElementById('friends-count');
@@ -2343,7 +2387,7 @@ function listenFriends(){
             const d = child.val(), fUid = child.key;
             
             // Создаем карточку (изначально со старым ником из d.nick)
-            const div = makeFriendCard(fUid, d.nick, d.id, 0, false, '...',
+            const div = makeFriendCard(fUid, d.nick, d.id, null, false, '...',
                 `<button class="f-btn f-btn-red" onclick="removeFriend('${fUid}');event.stopPropagation()">${t('btn_remove')}</button>`
             );
             list.appendChild(div);
@@ -2361,7 +2405,7 @@ function listenFriends(){
                 const ol = isOnline(ts);
                 const isSup = supSnap.val() === true;
                 const nickColor = colorSnap.val() || null;
-                const actualNick = nickSnap.val() || d.nick; // Актуальный ник (или старый как запасной)
+                const actualNick = unesc(nickSnap.val() || d.nick); // Актуальный ник (или старый как запасной)
 
                 // 1. ОБНОВЛЯЕМ НИК И ЦВЕТ В DOM
                 const nickEl2 = div.querySelector('.friend-nick');
@@ -2381,37 +2425,12 @@ function listenFriends(){
                     }
 
                     // Применяем цвет ника, если он есть
-                    if (nickColor) nickEl2.style.color = nickColor;
+                    if (safeColor(nickColor)) nickEl2.style.color = nickColor;
                 }
                 
                 // 2. ОБНОВЛЯЕМ АВАТАР И ОНЛАЙН-ТОЧКУ
                 const wrap = div.querySelector('.friend-avatar-wrap');
-                if (wrap) {
-                    wrap.innerHTML = '';
-                    if (avId !== null && avId !== undefined) {
-                        const avItem = getAvatarById(String(avId));
-                        if (avItem) {
-                            const img = document.createElement('img');
-                            img.src = getAvatarUrl(avItem);
-                            img.setAttribute('data-cubix-avatar','true');
-                            img.setAttribute('data-avatar-id', avItem.id);
-                            if(_blurEnabled && isAvatarSensitive(avItem)) img.style.filter='blur(12px)';
-                            img.style.cssText='width:100%;height:100%;object-fit:fill;transition:filter 0.3s;';
-                            wrap.appendChild(img);
-                        } else {
-                            wrap.innerText = '👤';
-                        }
-                    } else {
-                        wrap.innerText = '👤';
-                    }
-                    
-                    if (ol) {
-                        wrap.style.overflow = 'visible';
-                        const dot = document.createElement('div');
-                        dot.className = 'online-dot';
-                        wrap.appendChild(dot);
-                    }
-                }
+                if (wrap) fillFriendAvatar(wrap, avId, ol);
 
                 // 3. ОБНОВЛЯЕМ ТЕКСТ ПОСЛЕДНЕГО ОНЛАЙНА
                 const olLbl = div.querySelector('.friend-online-lbl');
@@ -2422,7 +2441,7 @@ function listenFriends(){
 
                 // 4. ОБНОВЛЯЕМ СТАТУС SUPPORTER (ИКОНКУ СЕРДЦА)
                 if (isSup) {
-                    const badge = document.getElementById('support-badge-' + fUid);
+                    const badge = div.querySelector('.friend-badge');
                     if (badge) {
                         badge.className = 'support-icon';
                         badge.setAttribute('data-i18n-tip', supporterTooltip());
@@ -2432,13 +2451,13 @@ function listenFriends(){
                 }
             });
         });
-    });
+    }, 'friends');
 }
 
 // СЛУШАТЕЛЬ ВХОДЯЩИХ
 function listenIncoming(){
     if(!_myUid)return;
-    db.ref(`friendRequests/${_myUid}`).on('value',snap=>{
+    sub(db.ref(`friendRequests/${_myUid}`),snap=>{
         const section=document.getElementById('incoming-section'),list=document.getElementById('incoming-list'),countEl=document.getElementById('incoming-count'),badge=document.getElementById('req-badge');
         if(!list)return;
         list.innerHTML='';const n=snap.numChildren();
@@ -2446,50 +2465,38 @@ function listenIncoming(){
         badge.style.display=n>0?'inline-block':'none';badge.innerText=n;
         snap.forEach(child=>{
             const d=child.val(),fromUid=child.key;
-            const div=makeFriendCard(fromUid,d.nick,d.id,0,false,'',
+            const div=makeFriendCard(fromUid,d.nick,d.id,null,false,'',
                 `<button class="f-btn f-btn-green" onclick="window.acceptRequest('${fromUid}');event.stopPropagation()">${t('btn_accept')}</button><button class="f-btn f-btn-red" onclick="declineRequest('${fromUid}');event.stopPropagation()">✕</button>`
             );
             list.appendChild(div);
             db.ref('users/'+fromUid+'/avatarIndex').once('value').then(avSnap=>{
-                const avId = avSnap.val();
-                if (avId === null || avId === undefined) return;
                 const wrap = div.querySelector('.friend-avatar-wrap');
-                if (wrap) {
-                    wrap.innerHTML = '';
-                    const avItem = getAvatarById(String(avId));
-                    if (avItem) {
-                        const img = document.createElement('img');
-                        img.src = getAvatarUrl(avItem);
-                        img.setAttribute('data-cubix-avatar','true');
-                        img.setAttribute('data-avatar-id', avItem.id);
-                        if(_blurEnabled && avItem.sensitive) img.style.filter='blur(12px)';
-                        img.style.cssText='width:100%;height:100%;object-fit:fill;transition:filter 0.3s;';
-                        wrap.appendChild(img);
-                    } else {
-                        wrap.innerText = '👤';
-                    }
-                }
+                if (wrap) fillFriendAvatar(wrap, avSnap.val(), false);
             });
         });
-    });
+    }, 'friends');
 }
 
 // СЛУШАТЕЛЬ ИСХОДЯЩИХ
 function listenOutgoing(){
     if(!_myUid)return;
-    db.ref(`outgoingRequests/${_myUid}`).on('value',snap=>{
+    sub(db.ref(`outgoingRequests/${_myUid}`),snap=>{
         const section=document.getElementById('outgoing-section'),list=document.getElementById('outgoing-list');
         if(!list)return;
         list.innerHTML='';const n=snap.numChildren();
         section.style.display=n>0?'block':'none';
         snap.forEach(child=>{
             const d=child.val(),toUid=child.key;
-            const div=makeFriendCard(toUid,d.nick,d.id,0,false,'',
+            const div=makeFriendCard(toUid,d.nick,d.id,null,false,'',
                 `<button class="f-btn f-btn-gray" onclick="window.cancelRequest('${toUid}');event.stopPropagation()">${t('btn_cancel_req')}</button>`
             );
             list.appendChild(div);
+            db.ref('users/'+toUid+'/avatarIndex').once('value').then(avSnap=>{
+                const wrap = div.querySelector('.friend-avatar-wrap');
+                if (wrap) fillFriendAvatar(wrap, avSnap.val(), false);
+            });
         });
-    });
+    }, 'friends');
 }
 
 // ══ УПРАВЛЕНИЕ ИГРОКАМИ ══
@@ -2502,10 +2509,11 @@ async function adminSearchUser() {
     let found = null, foundUid = null;
     snap.forEach(child => {
         const d = child.val(), sid = shortId(child.key);
-        if (query.toUpperCase() === sid || query.toLowerCase() === (d.nick || '').toLowerCase()) { found = d; foundUid = child.key; }
+        if (query.toUpperCase() === sid || query.toLowerCase() === unesc(d.nick).toLowerCase()) { found = d; foundUid = child.key; }
     });
     if (!found) { res.innerHTML = '<p style="color:#555;font-size:13px;">Игрок не найден.</p>'; return; }
 
+    _nickByUid[foundUid] = unesc(found.nick);
     // ── Проверяем активный игровой бан ──
     const gameBanSnap = await db.ref('playerBans/' + foundUid).once('value');
     const gameBanData = gameBanSnap.val();
@@ -2539,22 +2547,24 @@ async function adminSearchUser() {
         <div class="user-actions">
             ${isBanned
                 ? `<button class="ua-btn ua-btn-green" onclick="unbanUser('${foundUid}')">✅ Разбанить</button>`
-                : `<button class="ua-btn ua-btn-red" onclick="openBanModal('${foundUid}','${esc(found.nick)}')">⛔ Забанить</button>`}
+                : `<button class="ua-btn ua-btn-red" onclick="openBanModal('${foundUid}')">⛔ Забанить</button>`}
             ${isAdm
                 ? `<button class="ua-btn ua-btn-gray" onclick="setAdminRole('${foundUid}',false)">Снять админа</button>`
                 : `<button class="ua-btn ua-btn-gold" onclick="setAdminRole('${foundUid}',true)">👑 Сделать админом</button>`}
             ${hasActiveGameBan
                 ? `<button class="ua-btn ua-btn-green" onclick="removeGameBan('${foundUid}')">✅ Разбанить в игре</button>`
-                : `<button class="ua-btn ua-btn-gold" style="background:#f1c40f;" onclick="openGameBanModal('${foundUid}','${esc(found.nick)}')">⏱ Бан в игре</button>`}
+                : `<button class="ua-btn ua-btn-gold" style="background:#f1c40f;" onclick="openGameBanModal('${foundUid}')">⏱ Бан в игре</button>`}
             ${found.isSupporter
                 ? `<button class="ua-btn ua-btn-gray" onclick="setSupporterRole('${foundUid}',false)">🍃 Снять саппорта</button>`
                 : `<button class="ua-btn" style="background:#2ecc71;color:black;" onclick="setSupporterRole('${foundUid}',true)">🍃 Сделать саппортом</button>`}
         </div>
     </div>`;
 }
-function openBanModal(uid, nick) {
+// Ник для окон бана берём отсюда: подставлять его в onclick опасно
+const _nickByUid = {};
+function openBanModal(uid) {
     _banTargetUid = uid;
-    document.getElementById('banuser-nick-display').innerText = 'Игрок: ' + nick;
+    document.getElementById('banuser-nick-display').innerText = 'Игрок: ' + (_nickByUid[uid] || shortId(uid));
     document.getElementById('banuser-reason').value = '';
     document.getElementById('banuser-modal').classList.add('show');
 }
@@ -2585,25 +2595,23 @@ async function setSupporterRole(uid, val) {
 
 // ══ ВРЕМЕННЫЙ БАН В ИГРЕ ══
 let _gameBanTargetUid = null;
-let _gameBanHours = 24;
 
-function openGameBanModal(uid, nick) {
+function openGameBanModal(uid) {
     _gameBanTargetUid = uid;
-    _gameBanHours = 24;
-    document.getElementById('gameban-nick-display').innerText = 'Игрок: ' + nick;
+    document.getElementById('gameban-nick-display').innerText = 'Игрок: ' + (_nickByUid[uid] || shortId(uid));
     document.getElementById('gameban-hours-input').value = '24';
     document.getElementById('gameban-reason-input').value = '';
     document.getElementById('gameban-modal').classList.add('show');
 }
 function setGameBanDuration(hours) {
-    _gameBanHours = hours;
-    document.getElementById('gameban-hours-input').value = hours;
+    document.getElementById('gameban-hours-input').value = +hours.toFixed(5);
 }
 async function confirmGameBan() {
     if (!_gameBanTargetUid) return;
-    const hoursInput = parseInt(document.getElementById('gameban-hours-input').value) || _gameBanHours;
+    const hoursInput = parseFloat(document.getElementById('gameban-hours-input').value);
+    if (!(hoursInput > 0)) { alert('Укажи длительность бана в часах.'); return; }
     const reason = document.getElementById('gameban-reason-input').value.trim() || 'Нарушение правил';
-    const until = Date.now() + hoursInput * 60 * 60 * 1000;
+    const until = Math.round(Date.now() + hoursInput * 60 * 60 * 1000); // целое число
     await db.ref('playerBans/' + _gameBanTargetUid).set({
         gameBanUntil: until,
         gameBanReason: reason,
@@ -2611,7 +2619,7 @@ async function confirmGameBan() {
     });
     document.getElementById('gameban-modal').classList.remove('show');
     _gameBanTargetUid = null;
-    alert(`Игрок забанен на ${hoursInput} ч.`);
+    alert(`Игрок забанен до ${new Date(until).toLocaleString('ru-RU')}.`);
     adminSearchUser();
 }
 async function removeGameBan(uid) {
@@ -2624,7 +2632,7 @@ async function removeGameBan(uid) {
 const REPORT_THRESHOLD = 5; // показывать начиная с 5 жалоб
 
 function listenReports() {
-    db.ref('reports').on('value', snap => {
+    sub(db.ref('reports'), snap => {
         const list = document.getElementById('reports-list');
         const empty = document.getElementById('reports-empty');
         const badge = document.getElementById('reports-count-badge');
@@ -2652,8 +2660,8 @@ function listenReports() {
                     <div class="report-meta" id="rep-meta-${uid}">${shortId(uid)}</div>
                 </div>
                 <div class="report-actions">
-                    <button class="ua-btn ua-btn-gold" style="background:#f1c40f;" onclick="openGameBanModal('${uid}','...')">⏱ Бан в игре</button>
-                    <button class="ua-btn ua-btn-red" onclick="openBanModal('${uid}','...')">⛔ Бан на сайте</button>
+                    <button class="ua-btn ua-btn-gold" style="background:#f1c40f;" onclick="openGameBanModal('${uid}')">⏱ Бан в игре</button>
+                    <button class="ua-btn ua-btn-red" onclick="openBanModal('${uid}')">⛔ Бан на сайте</button>
                     <button class="ua-btn ua-btn-gray" onclick="clearReports('${uid}')">🗑 Сбросить жалобы</button>
                 </div>`;
             list.appendChild(row);
@@ -2665,17 +2673,14 @@ function listenReports() {
                 const nickEl = document.getElementById('rep-nick-' + uid);
                 const metaEl = document.getElementById('rep-meta-' + uid);
                 const avEl   = document.getElementById('rep-av-' + uid);
-                if (nickEl) nickEl.innerText = u.nick || '?';
+                if (nickEl) nickEl.innerText = unesc(u.nick) || '?';
+                _nickByUid[uid] = unesc(u.nick);
                 if (metaEl) metaEl.innerText = shortId(uid) + (u.isBannedSite ? ' · ⛔ забанен на сайте' : '');
                 if (avEl && (u.avatarIndex ?? -1) >= 0) {
                     const idx = u.avatarIndex;
                     const repAvItem = getAvatarById(String(idx));
                     if (repAvItem) avEl.innerHTML = `<img src="${getAvatarUrl(repAvItem)}" style="width:100%;height:100%;object-fit:contain;background:#111;">`;
                 }
-                // Обновляем кнопки с правильным ником
-                const btns = document.querySelectorAll(`#report-row-${uid} .ua-btn`);
-                if (btns[0]) btns[0].setAttribute('onclick', `openGameBanModal('${uid}','${esc(u.nick)}')`);
-                if (btns[1]) btns[1].setAttribute('onclick', `openBanModal('${uid}','${esc(u.nick)}')`);
             });
         });
 
@@ -2792,6 +2797,7 @@ ru: {
     err_popup_closed:'Окно входа было закрыто.',
     err_popup_blocked:'Разреши всплывающие окна.',
     err_domain:'Домен не авторизован.',
+    err_nick_chars:'В нике нельзя использовать < > & " \' \\',
     err_reg_closed:'Регистрация временно закрыта администратором.',
     // ПОДТВЕРЖДЕНИЕ EMAIL
     verify_title:'📬 Проверь почту',
@@ -2966,6 +2972,7 @@ en: {
     err_popup_closed:'Login window was closed.',
     err_popup_blocked:'Please allow popups.',
     err_domain:'Domain not authorized.',
+    err_nick_chars:'Nickname cannot contain < > & " \' \\',
     err_reg_closed:'Registration is temporarily closed by administrator.',
     verify_title:'📬 Check your email',
     verify_sent:'Email sent to ',
@@ -3138,6 +3145,10 @@ async function confirmLangChange() {
     _lang = lang;
     applyLang();
     updateLangButtons();
+    renderHomeGallery();
+    renderGalleryPage();
+    if (_lastStats !== undefined) updateProfileStats(_lastStats);
+    if (_myUid) { clearFriendSubs(); listenFriends(); listenIncoming(); listenOutgoing(); }
 }
 
 function applyConsentText(elId){
@@ -3379,8 +3390,11 @@ function refreshBlurImages() {
         const avatarId = img.getAttribute('data-avatar-id');
         const item = getAvatarById(avatarId);
         const isSensitive = item ? isAvatarSensitive(item) : false;
+        // При смене языка у аватарки может быть другая картинка
+        if (item && img.getAttribute('src') !== getAvatarUrl(item)) img.src = getAvatarUrl(item);
         img.style.filter = (isSensitive && _blurEnabled) ? 'blur(12px)' : '';
     });
+    document.querySelectorAll('img[data-sensitive="true"]').forEach(img => img.classList.toggle('img-blur', _blurEnabled));
     const tog = document.getElementById('toggle-blur');
     if (tog) tog.checked = _blurEnabled;
 }
@@ -3707,7 +3721,7 @@ async function reorderAvatars() {
 const GI_LANGS = ['ru','en'];
 let _giData = { ru:{}, en:{} };    // lang -> { позиция: {url,path,blur} }
 let _giThumbs = { ru:{}, en:{} };  // lang -> { позиция: dataURL }
-let _giInit = false, _giBusy = false, _giFilter = 'all', _giSel = null;
+let _giInit = false, _giBound = false, _giBusy = false, _giFilter = 'all', _giSel = null;
 
 function giKey(pos) { return 'p' + String(pos).padStart(3, '0'); }
 
@@ -3715,7 +3729,7 @@ function initGameImagesAdmin() {
     if (_giInit) return;
     _giInit = true;
 
-    db.ref('gameImages').on('value', snap => {
+    sub(db.ref('gameImages'), snap => {
         const v = snap.val() || {};
         _giData = { ru:{}, en:{} };
         GI_LANGS.forEach(l => {
@@ -3732,7 +3746,7 @@ function initGameImagesAdmin() {
         giRenderModal();
     });
 
-    db.ref('gameImagesThumbs').on('value', snap => {
+    sub(db.ref('gameImagesThumbs'), snap => {
         const v = snap.val() || {};
         _giThumbs = { ru:{}, en:{} };
         GI_LANGS.forEach(l => {
@@ -3744,6 +3758,8 @@ function initGameImagesAdmin() {
         renderGameImagesAdmin();
     });
 
+    if (_giBound) return;
+    _giBound = true;
     const dz = document.getElementById('gi-dropzone');
     if (dz) {
         dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
