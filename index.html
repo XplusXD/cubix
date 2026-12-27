@@ -1575,6 +1575,8 @@ async function deleteAccount(){
         // Проверяем это ДО удаления данных, иначе данные сотрутся, а аккаунт останется
         const token = await user.getIdTokenResult();
         if (Date.now() - new Date(token.authTime).getTime() > 4 * 60 * 1000) throw { code: 'auth/requires-recent-login' };
+        // Статистика первой: если база откажет (игровой бан), остальное не тронем
+        await db.ref('playerStats/' + user.uid).remove();
         try {
             const [fr, inc, out] = await Promise.all(['friends', 'friendRequests', 'outgoingRequests'].map(n => db.ref(n + '/' + user.uid).once('value')));
             const upd = {};
@@ -1584,7 +1586,6 @@ async function deleteAccount(){
             if (Object.keys(upd).length) await db.ref().update(upd);
         } catch (e) { console.error(e); }
         await db.ref('users/' + user.uid).remove();
-        await db.ref('playerStats/' + user.uid).remove();
         await user.delete();
         alert(_lang === 'en' ? 'Account deleted.' : 'Аккаунт удалён.');
     } catch(e) {
@@ -2367,7 +2368,7 @@ async function removeFriend(fUid){
     await db.ref().update({[`friends/${_myUid}/${fUid}`]:null,[`friends/${fUid}/${_myUid}`]:null});
 }
 
-async function clearAllRequests(){if(!_myUid)return;if(!confirm(_lang==='en'?'Clear all incoming requests?':'Удалить все входящие заявки?'))return;const s=await db.ref(`friendRequests/${_myUid}`).once('value'),upd={};await db.ref(`friendRequests/${_myUid}`).remove();s.forEach(c=>{upd[`outgoingRequests/${c.key}/${_myUid}`]=null;});if(Object.keys(upd).length)await db.ref().update(upd).catch(e=>console.error(e));}
+async function clearAllRequests(){if(!_myUid)return;if(!confirm(_lang==='en'?'Clear all incoming requests?':'Удалить все входящие заявки?'))return;const s=await db.ref(`friendRequests/${_myUid}`).once('value'),upd={};s.forEach(c=>{upd[`friendRequests/${_myUid}/${c.key}`]=null;upd[`outgoingRequests/${c.key}/${_myUid}`]=null;});if(Object.keys(upd).length)await db.ref().update(upd);}
 
 // СЛУШАТЕЛЬ ДРУЗЕЙ
 function listenFriends(){
