@@ -2220,7 +2220,7 @@ async function openFPM(uid,nick,fId){
         <div class="fpm-header">
             <div class="fpm-avatar" style="position:relative;">${avHtml}${onlineDot}</div>
             <div class="fpm-info">
-                <div class="fpm-nick" style="${nickColorStyle}">${esc(nick||u?.nick||'?')}${supportBadge}</div>
+                <div class="fpm-nick" style="${nickColorStyle}">${esc(u?.nick||nick||'?')}${supportBadge}</div>
                 <div class="fpm-id">${esc(fId||shortId(uid))}</div>
                 <div class="fpm-online" style="color:${online?'#2ecc71':'#555'};">${onlineLbl}</div>
             </div>
@@ -2260,6 +2260,16 @@ function fillFriendAvatar(wrap,avId,online){
         if(!_avatarsLoaded&&avId!==null&&avId!==undefined)setTimeout(()=>fillFriendAvatar(wrap,avId,online),500);
     }
     if(online){const dot=document.createElement('div');dot.className='online-dot';wrap.appendChild(dot);}
+}
+// В friends и заявках лежит копия ника на момент добавления, актуальный — в users
+function setCardNick(div,nick){
+    const el=div.querySelector('.friend-nick');
+    if(!el||!nick)return;
+    [...el.childNodes].forEach(n=>{if(n.nodeType===Node.TEXT_NODE)n.remove();});
+    el.insertBefore(document.createTextNode(unesc(nick)),el.firstChild);
+}
+function loadCardNick(div,uid){
+    db.ref('users/'+uid+'/nick').once('value').then(s=>setCardNick(div,s.val())).catch(e=>console.error(e));
 }
 function makeFriendCard(uid,nick,fId,avIdx,online,onlineLbl,buttons){
     const div=document.createElement('div');div.className='friend-card';
@@ -2411,19 +2421,7 @@ function listenFriends(){
                 // 1. ОБНОВЛЯЕМ НИК И ЦВЕТ В DOM
                 const nickEl2 = div.querySelector('.friend-nick');
                 if (nickEl2) {
-                    // Меняем только текст, не трогая теги внутри (например, badge)
-                    let textFound = false;
-                    nickEl2.childNodes.forEach(node => {
-                        if (node.nodeType === Node.TEXT_NODE && node.textContent.trim() !== '') {
-                            node.textContent = actualNick;
-                            textFound = true;
-                        }
-                    });
-                    
-                    // Если текстовый узел почему-то не нашли, подстрахуемся:
-                    if (!textFound && !nickEl2.querySelector('.support-icon')) {
-                        nickEl2.innerText = actualNick;
-                    }
+                    setCardNick(div, actualNick);
 
                     // Применяем цвет ника, если он есть
                     if (safeColor(nickColor)) nickEl2.style.color = nickColor;
@@ -2470,6 +2468,7 @@ function listenIncoming(){
                 `<button class="f-btn f-btn-green" onclick="window.acceptRequest('${fromUid}');event.stopPropagation()">${t('btn_accept')}</button><button class="f-btn f-btn-red" onclick="declineRequest('${fromUid}');event.stopPropagation()">✕</button>`
             );
             list.appendChild(div);
+            loadCardNick(div,fromUid);
             db.ref('users/'+fromUid+'/avatarIndex').once('value').then(avSnap=>{
                 const wrap = div.querySelector('.friend-avatar-wrap');
                 if (wrap) fillFriendAvatar(wrap, avSnap.val(), false);
@@ -2492,6 +2491,7 @@ function listenOutgoing(){
                 `<button class="f-btn f-btn-gray" onclick="window.cancelRequest('${toUid}');event.stopPropagation()">${t('btn_cancel_req')}</button>`
             );
             list.appendChild(div);
+            loadCardNick(div,toUid);
             db.ref('users/'+toUid+'/avatarIndex').once('value').then(avSnap=>{
                 const wrap = div.querySelector('.friend-avatar-wrap');
                 if (wrap) fillFriendAvatar(wrap, avSnap.val(), false);
