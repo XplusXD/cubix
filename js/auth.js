@@ -7,9 +7,8 @@ async function ensurePlayerStats(uid){
     const snap=await db.ref('playerStats/'+uid).once('value');
     if(!snap.exists()){
         await db.ref('playerStats/'+uid).set({cups:0,rank:'Бронза',wins:0,losses:0,gamesPlayed:0,playtimeSeconds:0,lastOnline:Date.now(),achievements:{}});
-    } else {
-        db.ref('playerStats/'+uid+'/lastOnline').set(Date.now());
     }
+    // lastOnline отмечает только игра: иначе открытый сайт считался бы игроком в сети
 }
 // Email видят только сам игрок и админ. Если правила базы ещё старые — пишем по-прежнему
 async function savePrivateEmail(uid,email){
@@ -378,7 +377,7 @@ async function authStateHandler(user){
     sub(db.ref('playerStats/'+user.uid),s=>updateProfileStats(s.exists()?s.val():null));
 
     fb.style.display='inline-block';
-    listenFriends();listenIncoming();listenOutgoing();
+    listenFriends();listenIncoming();listenOutgoing();loadFriendPrivacy();
 
     if(d.isAdmin===true){_isAdmin=true;ab.style.display='inline-block';document.getElementById('upload-box').style.display='block';loadModeration();loadAdminGallery();listenReports();loadSensitiveAvatarGrid();renderAvatarsAdminList();document.getElementById('images-nav-btn').style.display='inline-block';initGameImagesAdmin();}
     loadMyGallery(user.uid);

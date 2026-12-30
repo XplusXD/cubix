@@ -7,6 +7,11 @@ const LANGS = {
 ru: {
     // НАВИГАЦИЯ
     nav_home:'Главная', nav_gallery:'Галерея', nav_versions:'Версии',
+    nav_top:'Топ', top_title:'🏆 Топ игроков', top_total:'Всего игроков:', top_hidden:'Скрытый игрок',
+    top_empty:'Топ ещё готовится. Загляни через пять минут.', top_sign_in:'Войди в аккаунт, чтобы увидеть топ.',
+    online_now:'Сейчас в игре:', fr_privacy:'⚙️ Настройки заявок', fr_from:'Кто может присылать заявки',
+    fr_from_all:'Все', fr_from_played:'С кем играл', fr_from_none:'Никто', fr_hide_top:'Скрыть меня в топе', fr_saved:'Сохранено.',
+    fr_refused:'Игрок не принимает заявки, недавно отклонил твою, или ты отправил слишком много за день.',
     nav_friends:'Друзья', nav_profile:'Профиль', nav_donate:'💜 Поддержать (Сервера)',
     nav_admin:'🛠 Админ', nav_fandom:'Fandom❤️‍🔥',
     // ВХОД / РЕГИСТРАЦИЯ
@@ -196,6 +201,11 @@ ru: {
     },
 en: {
     nav_home:'Home', nav_gallery:'Gallery', nav_versions:'Versions',
+    nav_top:'Top', top_title:'🏆 Top players', top_total:'Players:', top_hidden:'Hidden player',
+    top_empty:'The top is being prepared. Check back in five minutes.', top_sign_in:'Sign in to see the top.',
+    online_now:'In game now:', fr_privacy:'⚙️ Request settings', fr_from:'Who can send requests',
+    fr_from_all:'Everyone', fr_from_played:'Played with', fr_from_none:'Nobody', fr_hide_top:'Hide me in the top', fr_saved:'Saved.',
+    fr_refused:'This player does not accept requests, declined yours recently, or you sent too many today.',
     nav_friends:'Friends', nav_profile:'Profile', nav_donate:'💜 Support',
     nav_admin:'🛠 Admin', nav_fandom:'Fandom❤️‍🔥',
     login_title:'Login', reg_title:'Register', reset_title:'Reset Password',
@@ -593,6 +603,7 @@ function applyLang() {
 
     updateDlCount();
     updateDlVersionLabel();
+    renderOnline();renderTopTotal();_topAt=0;
     // Заголовки секций друзей
     const incomingH3 = document.getElementById('friends-incoming-h3');
     if (incomingH3) incomingH3.childNodes.forEach(n => {

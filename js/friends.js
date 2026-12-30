@@ -237,7 +237,7 @@ async function sendRequest(toUid,btn){
         localStorage.setItem(key,String(Date.now()));
         if(btn)btn.innerText=t('btn_sent');
         toast(t('request_sent'));
-    }catch(e){console.error(e);fail(t('fr_error'));}
+    }catch(e){console.error(e);fail(t(/denied/i.test(e.code+' '+e.message)?'fr_refused':'fr_error'));}
 }
 
 // ПРИНЯТИЕ — атомарное
@@ -266,7 +266,8 @@ async function cancelRequest(toUid){
 }
 
 // ОТКЛОНЕНИЕ
-async function declineRequest(fromUid){if(!_myUid)return;await db.ref(`friendRequests/${_myUid}/${fromUid}`).remove();await db.ref(`outgoingRequests/${fromUid}/${_myUid}`).remove().catch(e=>console.error(e));}
+// Отметка об отказе: неделю база не пропустит от этого игрока новую заявку
+async function declineRequest(fromUid){if(!_myUid)return;db.ref(`friendPrivacy/${_myUid}/declined/${fromUid}`).set(firebase.database.ServerValue.TIMESTAMP).catch(e=>console.error(e));await db.ref(`friendRequests/${_myUid}/${fromUid}`).remove();await db.ref(`outgoingRequests/${fromUid}/${_myUid}`).remove().catch(e=>console.error(e));}
 
 // УДАЛЕНИЕ ИЗ ДРУЗЕЙ — атомарное
 async function removeFriend(fUid){
