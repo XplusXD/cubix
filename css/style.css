@@ -488,3 +488,20 @@ input:focus, textarea:focus { outline: none; border-color: #e74c3c; }
 #toast { position:fixed; left:50%; bottom:30px; transform:translate(-50%,20px); max-width:90vw; padding:12px 22px; border-radius:12px; background:#1e7e45; color:#fff; font-size:16px; z-index:3000; opacity:0; pointer-events:none; transition:0.25s; }
 #toast.show { opacity:1; transform:translate(-50%,0); }
 #toast.error { background:#b03a2e; }
+
+/* ═══ Топ игроков и счётчик онлайна ═══ */
+#online-now { position:absolute; top:12px; left:14px; z-index:50; align-items:center; gap:8px; padding:6px 14px; border-radius:20px; background:rgba(15,15,15,0.9); border:1px solid #333; font-size:15px; color:#ddd; }
+.online-now-dot { width:9px; height:9px; border-radius:50%; background:#2ecc71; box-shadow:0 0 8px #2ecc71; flex-shrink:0; }
+.top-row { display:flex; align-items:center; gap:12px; padding:9px 14px; margin-bottom:6px; background:rgba(15,15,15,0.9); border:1px solid #2a2a2a; border-radius:12px; text-align:left; transition:0.2s; }
+.top-row:hover { border-color:#FFC82E; }
+.top-mine { background:#2e2711; border-color:#FFC82E; }
+.top-place { width:48px; text-align:center; font-size:20px; flex-shrink:0; }
+.top-place-1 { color:#FFC82E; } .top-place-2 { color:#ccd6e6; } .top-place-3 { color:#e69452; }
+.top-nick { flex:1; min-width:0; font-size:17px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.top-cups { font-size:17px; white-space:nowrap; }
+#top-more { height:1px; }
+#top-me { position:sticky; bottom:12px; margin-top:14px; box-shadow:0 0 20px #000; border-radius:12px; }
+#top-me .top-row { margin:0; }
+.fr-setting { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:8px 0; font-size:16px; color:#ccc; }
+.fr-setting select { background:#111; border:1px solid #333; color:white; padding:9px 12px; border-radius:8px; font-size:15px; }
+.fr-setting input { width:20px; height:20px; margin:0; flex-shrink:0; }
