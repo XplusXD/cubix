@@ -311,6 +311,9 @@ async function authStateHandler(user){
     if(!snap.exists()){af.style.display='block';pd.style.display='none';vs.style.display='none';showForm('google-finish-form');return;}
     const d=snap.val();
     if(d.isBannedSite){await auth.signOut();showBanModal(d.banReason);af.style.display='block';pd.style.display='none';vs.style.display='none';showForm('login-form');return;}
+    const tempBan=(await db.ref('playerBans/'+user.uid).once('value').catch(()=>null))?.val();
+    if(run!==_authRun)return;
+    if(isSiteTempBan(tempBan)){await auth.signOut();showTempBanModal(tempBan);af.style.display='block';pd.style.display='none';vs.style.display='none';showForm('login-form');return;}
 
     af.style.display='none';vs.style.display='none';pd.style.display='block';
     _myUid=user.uid;_myNick=unesc(d.nick);_myShortId=shortId(user.uid);_myAvatar = (d.avatarIndex !== undefined && d.avatarIndex !== null) ? d.avatarIndex : -1;
@@ -370,6 +373,10 @@ async function authStateHandler(user){
         if(s.val()!==true)return;
         const rs=await db.ref('users/'+user.uid+'/banReason').once('value').catch(()=>null);
         await auth.signOut();showBanModal(rs&&rs.val());
+    });
+    sub(db.ref('playerBans/'+user.uid),async s=>{
+        const ban=s.val();
+        if(isSiteTempBan(ban)){await auth.signOut();showTempBanModal(ban);}
     });
 
     try{await ensurePlayerStats(user.uid);}catch(e){console.error(e);}

@@ -26,6 +26,17 @@
         <h2>⛔ Забанить</h2>
         <p id="banuser-nick-display" style="color:#aaa;margin-bottom:14px;font-size:16px;"></p>
         <textarea id="banuser-reason" class="admin-input" style="min-height:80px;resize:vertical;max-width:none;margin-bottom:10px;" placeholder="Причина бана..."></textarea>
+        <select id="banuser-duration" class="admin-input" style="max-width:none;margin-bottom:6px;">
+            <option value="0">Навсегда</option>
+            <option value="0.0083334">30 секунд</option>
+            <option value="1">1 час</option>
+            <option value="6">6 часов</option>
+            <option value="24">1 день</option>
+            <option value="72">3 дня</option>
+            <option value="168">7 дней</option>
+            <option value="720">30 дней</option>
+        </select>
+        <p style="color:#777;font-size:13px;margin-bottom:12px;">Закрывает и сайт, и игру.</p>
         <button class="button" style="background:#e74c3c;border-color:#e74c3c;color:white;width:100%;font-size:18px;" onclick="confirmBanUser()">Забанить</button>
     </div>
 </div>
@@ -39,6 +50,7 @@
         <p style="color:#555;font-size:13px;margin-bottom:8px;">Длительность:</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
             <button class="ua-btn ua-btn-gray" onclick="setGameBanDuration(1/120)">30 сек</button>
+            <button class="ua-btn ua-btn-gray" onclick="setGameBanDuration(1/12)">5 мин</button>
             <button class="ua-btn ua-btn-gray" onclick="setGameBanDuration(1)">1 час</button>
             <button class="ua-btn ua-btn-gray" onclick="setGameBanDuration(6)">6 часов</button>
             <button class="ua-btn ua-btn-gray" onclick="setGameBanDuration(24)">1 день</button>
@@ -670,18 +682,18 @@
 <div id="toast" role="status"></div>
 
 <!-- Поменял файл в js или css — увеличь v, иначе у игроков останется старый из кэша -->
-<script src="js/core.js?v=6"></script>
-<script src="js/auth.js?v=6"></script>
-<script src="js/settings.js?v=6"></script>
-<script src="js/gallery.js?v=6"></script>
-<script src="js/friends.js?v=6"></script>
-<script src="js/top.js?v=6"></script>
-<script src="js/admin.js?v=6"></script>
-<script src="js/cookies.js?v=6"></script>
-<script src="js/lang.js?v=6"></script>
-<script src="js/avatars-admin.js?v=6"></script>
-<script src="js/game-images.js?v=6"></script>
-<script src="js/ui.js?v=6"></script>
-<script src="js/main.js?v=6"></script>
+<script src="js/core.js?v=7"></script>
+<script src="js/auth.js?v=7"></script>
+<script src="js/settings.js?v=7"></script>
+<script src="js/gallery.js?v=7"></script>
+<script src="js/friends.js?v=7"></script>
+<script src="js/top.js?v=7"></script>
+<script src="js/admin.js?v=7"></script>
+<script src="js/cookies.js?v=7"></script>
+<script src="js/lang.js?v=7"></script>
+<script src="js/avatars-admin.js?v=7"></script>
+<script src="js/game-images.js?v=7"></script>
+<script src="js/ui.js?v=7"></script>
+<script src="js/main.js?v=7"></script>
 </body>
 </html>

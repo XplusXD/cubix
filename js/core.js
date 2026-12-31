@@ -299,6 +299,13 @@ function showForm(id){
     document.querySelectorAll('.err-box').forEach(e=>{e.style.display='none';e.innerText='';});
     const rs=document.getElementById('reset-success');if(rs)rs.style.display='none';
 }
+// Часы на компьютере могут врать, поэтому сроки банов считаем по времени сервера
+let _serverOffset=0;
+db.ref('.info/serverTimeOffset').on('value',s=>{_serverOffset=s.val()||0;});
+function serverNow(){return Date.now()+_serverOffset;}
+// Бан на время закрывает сайт, только если админ выбрал «сайт и игра»
+function isSiteTempBan(b){return !!b&&b.site===true&&Number(b.gameBanUntil)>serverNow();}
+function showTempBanModal(b){showBanModal((b.gameBanReason||t('ban_reason_default'))+'\n'+t('ban_until')+new Date(b.gameBanUntil).toLocaleString(_lang==='en'?'en-GB':'ru-RU'));}
 function showBanModal(r){document.getElementById('ban-reason-text').innerText=r||t('ban_reason_default');document.getElementById('ban-modal').classList.add('show');}
 function showVerifyScreen(email){
     document.getElementById('auth-forms').style.display='none';
