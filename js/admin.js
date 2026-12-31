@@ -16,7 +16,7 @@ async function adminSearchUser() {
     const gameBanSnap = await db.ref('playerBans/' + foundUid).once('value');
     const gameBanData = gameBanSnap.val();
     const email = await db.ref('privateUsers/' + foundUid + '/email').once('value').then(x => x.val(), () => null) || found.email || '';
-    const hasActiveGameBan = gameBanData && gameBanData.gameBanUntil && gameBanData.gameBanUntil > Date.now();
+    const hasActiveGameBan = gameBanData && gameBanData.gameBanUntil && gameBanData.gameBanUntil > serverNow();
 
     const isBanned = found.isBannedSite === true, isAdm = found.isAdmin === true;
     const avIdx = found.avatarIndex ?? -1;
@@ -27,7 +27,7 @@ async function adminSearchUser() {
 
     const gameBanInfo = hasActiveGameBan
         ? `<div style="background:rgba(241,196,15,0.1);border:1px solid #f1c40f;border-radius:8px;padding:8px 12px;margin-top:8px;font-size:12px;color:#f1c40f;">
-             ⏱ Игровой бан до ${new Date(gameBanData.gameBanUntil).toLocaleString('ru-RU')}<br>
+             ⏱ ${gameBanData.site ? 'Бан на сайте и в игре' : 'Игровой бан'} до ${new Date(gameBanData.gameBanUntil).toLocaleString('ru-RU')}<br>
              Причина: ${esc(gameBanData.gameBanReason || '—')}
            </div>`
         : '';
@@ -51,7 +51,7 @@ async function adminSearchUser() {
                 ? `<button class="ua-btn ua-btn-gray" onclick="setAdminRole('${foundUid}',false)">Снять админа</button>`
                 : `<button class="ua-btn ua-btn-gold" onclick="setAdminRole('${foundUid}',true)">👑 Сделать админом</button>`}
             ${hasActiveGameBan
-                ? `<button class="ua-btn ua-btn-green" onclick="removeGameBan('${foundUid}')">✅ Разбанить в игре</button>`
+                ? `<button class="ua-btn ua-btn-green" onclick="removeGameBan('${foundUid}')">✅ Снять бан на время</button>`
                 : `<button class="ua-btn ua-btn-gold" style="background:#f1c40f;" onclick="openGameBanModal('${foundUid}')">⏱ Бан в игре</button>`}
             ${found.isSupporter
                 ? `<button class="ua-btn ua-btn-gray" onclick="setSupporterRole('${foundUid}',false)">🍃 Снять саппорта</button>`
@@ -65,12 +65,24 @@ function openBanModal(uid) {
     _banTargetUid = uid;
     document.getElementById('banuser-nick-display').innerText = 'Игрок: ' + (_nickByUid[uid] || shortId(uid));
     document.getElementById('banuser-reason').value = '';
+    document.getElementById('banuser-duration').value = '0';
     document.getElementById('banuser-modal').classList.add('show');
 }
 async function confirmBanUser() {
     if (!_banTargetUid) return;
     const reason = document.getElementById('banuser-reason').value.trim() || 'Нарушение правил';
-    await db.ref('users/' + _banTargetUid).update({ isBannedSite: true, banReason: reason });
+    const hours = parseFloat(document.getElementById('banuser-duration').value) || 0;
+    try {
+        if (hours > 0) {
+            // Бан на время: тот же, что в игре, но с пометкой «и сайт тоже». Истекает сам.
+            await db.ref('playerBans/' + _banTargetUid).set({
+                gameBanUntil: Math.round(serverNow() + hours * 60 * 60 * 1000),
+                gameBanReason: reason, gameBannedBy: 'admin', site: true
+            });
+        } else {
+            await db.ref('users/' + _banTargetUid).update({ isBannedSite: true, banReason: reason });
+        }
+    } catch (e) { console.error(e); alert('Не получилось забанить. Проверь интернет и права администратора.'); return; }
     document.getElementById('banuser-modal').classList.remove('show');
     _banTargetUid = null;
     adminSearchUser();
@@ -110,7 +122,7 @@ async function confirmGameBan() {
     const hoursInput = parseFloat(document.getElementById('gameban-hours-input').value);
     if (!(hoursInput > 0)) { alert('Укажи длительность бана в часах.'); return; }
     const reason = document.getElementById('gameban-reason-input').value.trim() || 'Нарушение правил';
-    const until = Math.round(Date.now() + hoursInput * 60 * 60 * 1000); // целое число
+    const until = Math.round(serverNow() + hoursInput * 60 * 60 * 1000); // целое число
     await db.ref('playerBans/' + _gameBanTargetUid).set({
         gameBanUntil: until,
         gameBanReason: reason,
@@ -122,7 +134,7 @@ async function confirmGameBan() {
     adminSearchUser();
 }
 async function removeGameBan(uid) {
-    if (!confirm('Снять бан в игре?')) return;
+    if (!confirm('Снять бан на время?')) return;
     await db.ref('playerBans/' + uid).remove();
     adminSearchUser();
 }

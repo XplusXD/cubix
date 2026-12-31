@@ -140,7 +140,7 @@ ru: {
     // БАН МОДАЛКИ
     ban_title:'⛔ Бан',
     ban_text:'Твой аккаунт заблокирован.',
-    ban_reason_default:'Причина не указана.',
+    ban_reason_default:'Причина не указана.', ban_until:'Бан до ',
     ban_contact:'Если считаешь это ошибкой — свяжись с администратором.',
     banuser_title:'⛔ Забанить',
     banuser_placeholder:'Причина бана...',
@@ -323,7 +323,7 @@ en: {
     btn_close:'Close',
     ban_title:'⛔ Banned',
     ban_text:'Your account has been banned.',
-    ban_reason_default:'No reason provided.',
+    ban_reason_default:'No reason provided.', ban_until:'Banned until ',
     ban_contact:'If you think this is a mistake — contact an administrator.',
     banuser_title:'⛔ Ban player',
     banuser_placeholder:'Ban reason...',
