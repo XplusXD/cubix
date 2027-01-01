@@ -10,7 +10,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-storage-compat.js"></script>
     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-    <link rel="stylesheet" href="css/style.css?v=6">
+    <link rel="stylesheet" href="css/style.css?v=7">
 </head>
 <body>
 <div class="bg-layer" id="bgLayer" style="background-image:url('background-red.png');"></div>
@@ -116,6 +116,7 @@
     <div class="main-nav">
         <div class="nav-btn active-link" style="color:#FF9999;" onclick="showPage('home','background-red.png',this)" data-lang-key="nav_home">Главная</div>
         <div class="nav-btn" style="color:#FF9933;" onclick="showPage('gallery-page','background-blue.png',this)" data-lang-key="nav_gallery">Галерея</div>
+        <div class="nav-btn" style="color:#FF7ACB;" onclick="showPage('replays-page','background-blue.png',this)" data-lang-key="nav_replays">🎬 Реплеи</div>
         <div class="nav-btn" style="color:#FAFF51;" onclick="showPage('versions-page','background-yellow.png',this)" data-lang-key="nav_versions">Версии</div>
         <div class="nav-btn" style="color:#FFC82E;" onclick="openTop(this)" data-lang-key="nav_top">Топ</div>
         <div class="nav-btn" id="friends-nav-btn" style="color:#8AFF77;" onclick="showPage('friends-page','background-red.png',this)" data-lang-key="nav_friends">Друзья<span class="req-badge" id="req-badge" style="display:none;">0</span></div>
@@ -201,6 +202,21 @@
                 <label class="fr-setting"><span data-lang-key="fr_hide_top">Скрыть меня в топе</span>
                     <input type="checkbox" id="fr-hide-top" disabled onchange="saveHideTop(this.checked)"></label>
             </div>
+        </div>
+    </div>
+
+    <div id="replays-page" class="page">
+        <h2 data-lang-key="replays_title">🎬 Реплеи</h2>
+        <div id="replays-list-wrap">
+            <p class="replays-desc" data-lang-key="replays_desc">Смотри записи матчей прямо в браузере: любая камера, скорость, перемотка, как в игре.</p>
+            <div id="replays-list" class="gallery-grid"></div>
+            <p class="replays-hint" data-lang-key="replays_hint">Лучше открывать с компьютера. Первый запуск скачивает около 57 МБ, потом просмотрщик берётся из кэша браузера.</p>
+            <button class="button replay-own-btn" type="button" onclick="openReplay('')" data-lang-key="replays_own">Открыть свой файл .cxw</button>
+        </div>
+        <div id="replay-stage" style="display:none;">
+            <div class="replay-frame-wrap"><iframe id="replay-frame" title="CubiX replay" allow="fullscreen; autoplay" allowfullscreen></iframe></div>
+            <button class="button" type="button" onclick="closeReplay()" data-lang-key="replays_back">← К списку реплеев</button>
+            <button class="button" type="button" onclick="replayFullscreen()" data-lang-key="replays_fullscreen">Во весь экран</button>
         </div>
     </div>
 
@@ -690,10 +706,11 @@
 <script src="js/top.js?v=7"></script>
 <script src="js/admin.js?v=7"></script>
 <script src="js/cookies.js?v=7"></script>
-<script src="js/lang.js?v=7"></script>
+<script src="js/lang.js?v=8"></script>
 <script src="js/avatars-admin.js?v=7"></script>
 <script src="js/game-images.js?v=7"></script>
 <script src="js/ui.js?v=7"></script>
+<script src="js/replays.js?v=8"></script>
 <script src="js/main.js?v=7"></script>
 </body>
 </html>

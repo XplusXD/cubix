@@ -160,6 +160,10 @@ ru: {
     donate_desc:'Серверы CubiX работают за счёт донатов. Если хочешь помочь, любая сумма важна!',
     // ВЕРСИИ
     versions_title:'Архив Версий',
+    nav_replays:'🎬 Реплеи', replays_title:'🎬 Реплеи', replays_desc:'Смотри записи матчей прямо в браузере: любая камера, скорость, перемотка, как в игре.',
+    replays_hint:'Лучше открывать с компьютера. Первый запуск скачивает около 57 МБ, потом просмотрщик берётся из кэша браузера.',
+    replays_own:'Открыть свой файл .cxw', replays_watch:'▶ Смотреть', replays_back:'← К списку реплеев', replays_fullscreen:'Во весь экран',
+    replays_empty:'Пока нет реплеев.', replays_error:'Не удалось загрузить список реплеев.', replays_match:'Матч',
     // ПРОФИЛЬ — ЯЗЫК
     lang_setting_label: '🌐 Язык интерфейса',
     lang_setting_desc: 'Влияет на аватарки и интерфейс',
@@ -340,6 +344,10 @@ en: {
     donate_title:'💜 Support the servers',
     donate_desc:'CubiX servers run on donations. Any amount helps!',
     versions_title:'Version Archive',
+    nav_replays:'🎬 Replays', replays_title:'🎬 Replays', replays_desc:'Watch match recordings right in your browser: any camera, speed and rewind, just like in the game.',
+    replays_hint:'Best on a computer. The first launch downloads about 57 MB, after that the viewer loads from your browser cache.',
+    replays_own:'Open your own .cxw file', replays_watch:'▶ Watch', replays_back:'← Back to replays', replays_fullscreen:'Fullscreen',
+    replays_empty:'No replays yet.', replays_error:'Could not load the replay list.', replays_match:'Match',
     lang_setting_label: '🌐 Interface Language',
     lang_setting_desc: 'Affects avatars and UI',
     nav_home:'Home', nav_gallery:'Gallery', nav_versions:'Versions',

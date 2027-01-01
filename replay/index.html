@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no">
+  <title>CubiX · просмотр реплеев</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #0a0d14; overflow: hidden; font-family: Arial, sans-serif; color: #e8eef9; }
+    #unity-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; background: #0a0d14; }
+    #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #0a0d14; z-index: 5; }
+    #loading .title { font-size: 34px; font-weight: 700; letter-spacing: .04em; }
+    #loading .title b { color: #ff5b5b; }
+    #bar { width: min(420px, 70vw); height: 10px; border-radius: 6px; background: #1a2333; overflow: hidden; }
+    #bar > div { width: 0%; height: 100%; background: linear-gradient(90deg, #ff5b5b, #ffb05b); transition: width .15s; }
+    #hint { font-size: 14px; color: #7f8ba3; }
+    #banner { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9; display: none; }
+    #banner div { padding: 10px 14px; background: #c0392b; color: #fff; font-size: 14px; }
+    #fs { position: fixed; top: 8px; right: 8px; z-index: 6; width: 34px; height: 34px; border-radius: 8px; border: 0; background: rgba(20,28,44,.55); color: #fff; font-size: 18px; cursor: pointer; opacity: .35; }
+    #fs:hover { opacity: 1; }
+  </style>
+</head>
+<body>
+  <canvas id="unity-canvas" tabindex="-1"></canvas>
+  <div id="loading">
+    <div class="title">Cubi<b>X</b> · реплеи</div>
+    <div id="bar"><div id="bar-fill"></div></div>
+    <div id="hint">Загрузка просмотрщика (один раз, потом из кэша браузера)…</div>
+  </div>
+  <div id="banner"></div>
+  <button id="fs" title="Во весь экран">⛶</button>
+  <script>
+    var canvas = document.querySelector("#unity-canvas");
+    function banner(msg, type) {
+      var host = document.querySelector("#banner"); var d = document.createElement("div"); d.innerHTML = msg; host.appendChild(d); host.style.display = "block";
+      if (type !== "error") setTimeout(function () { host.removeChild(d); host.style.display = host.children.length ? "block" : "none"; }, 5000);
+    }
+    var buildUrl = "Build";
+    var config = {
+      arguments: [],
+      dataUrl: buildUrl + "/build.data.unityweb",
+      frameworkUrl: buildUrl + "/build.framework.js.unityweb",
+      codeUrl: buildUrl + "/build.wasm.unityweb",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "XplusCo",
+      productName: "CubiX Replay",
+      productVersion: "1.0",
+      showBanner: banner,
+      devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2)
+    };
+    window.cubix = { instance: null, open: function (url) { if (this.instance) this.instance.SendMessage("WebReplay", "LoadUrl", url); } };
+    var script = document.createElement("script");
+    script.src = buildUrl + "/build.loader.js";
+    script.onload = function () {
+      createUnityInstance(canvas, config, function (p) { document.querySelector("#bar-fill").style.width = (100 * p) + "%"; })
+        .then(function (instance) {
+          window.cubix.instance = instance;
+          document.querySelector("#loading").style.display = "none";
+          document.querySelector("#fs").onclick = function () { instance.SetFullscreen(1); };
+        })
+        .catch(function (m) { banner("Не удалось запустить просмотрщик: " + m, "error"); });
+    };
+    document.body.appendChild(script);
+  </script>
+</body>
+</html>
